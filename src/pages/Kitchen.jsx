@@ -48,8 +48,13 @@ export default function Kitchen({ items, setItems, favourites, onOpenRecipe, onC
 
   async function enableAlerts() {
     const result = await askPermission()
-    if (result === 'granted') notifyExpiring(items)
-    else setMessage('Notifications are blocked or not supported in this browser.')
+    if (result !== 'granted') {
+      setMessage('Notifications are blocked or not supported in this browser.')
+      return
+    }
+    const sent = await notifyExpiring(items)
+    if (sent.length > 0) setMessage('Alert sent for: ' + sent.join(', '))
+    else setMessage('Alerts are on. Nothing expires today or tomorrow.')
   }
 
   const sorted = [...items].sort((a, b) => a.expiry.localeCompare(b.expiry))
