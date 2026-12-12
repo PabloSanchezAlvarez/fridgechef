@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { searchByIngredients, rankByRelevance } from '../lib/mealdb.js'
+import { searchByIngredients } from '../lib/mealdb.js'
 import { cleanIngredient } from '../lib/sanitize.js'
 import RecipeCard from '../components/RecipeCard.jsx'
 
@@ -9,9 +9,8 @@ export default function Home({ ingredients, setIngredients, onOpenRecipe }) {
   const [results, setResults] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [mainOnly, setMainOnly] = useState(true)
-  const [category, setCategory] = useState('All')
 
+  // Adds the typed ingredient to the list (maximum 5)
   function addIngredient(e) {
     e.preventDefault()
     const clean = cleanIngredient(text)
@@ -27,21 +26,12 @@ export default function Home({ ingredients, setIngredients, onOpenRecipe }) {
     setError('')
     try {
       const found = await searchByIngredients(ingredients)
-      setResults(await rankByRelevance(found, ingredients))
-      setCategory('All')
+      setResults(found)
     } catch {
       setError('Recipes could not be loaded. Check your internet connection and try again.')
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }
-
-  const categories = results ? ['All', ...new Set(results.map((m) => m.category))] : []
-  const shown =
-    results &&
-    results
-      .filter((m) => !mainOnly || m.main.length > 0)
-      .filter((m) => category === 'All' || m.category === category)
 
   return (
     <section>
@@ -49,13 +39,7 @@ export default function Home({ ingredients, setIngredients, onOpenRecipe }) {
       <p className="subtitle">Add up to 5 ingredients and FridgeChef will find recipes that use them.</p>
 
       <form onSubmit={addIngredient} className="row">
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="e.g. chicken"
-          aria-label="Ingredient"
-          maxLength={40}
-        />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. chicken" aria-label="Ingredient" maxLength={40} />
         <button className="btn" type="submit">Add</button>
       </form>
 
@@ -73,25 +57,11 @@ export default function Home({ ingredients, setIngredients, onOpenRecipe }) {
       </button>
 
       {error && <p className="error">{error}</p>}
+      {results && results.length === 0 && <p className="empty">No recipes found. Try another ingredient.</p>}
       {results && results.length > 0 && (
-        <label className="check">
-          <input type="checkbox" checked={mainOnly} onChange={(e) => setMainOnly(e.target.checked)} />
-          Only recipes where my ingredients are a main ingredient
-        </label>
-      )}
-      {results && results.length > 0 && (
-        <label className="check">
-          Type of dish:
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {categories.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-      )}
-      {shown && shown.length === 0 && <p className="empty">No recipes found. Try another ingredient{mainOnly ? ' or untick the filter' : ''}.</p>}
-      {shown && shown.length > 0 && (
         <div className="grid">
-          {shown.map((m) => (
-            <RecipeCard key={m.idMeal} meal={m} total={ingredients.length} onOpen={onOpenRecipe} />
+          {results.slice(0, 24).map((meal) => (
+            <RecipeCard key={meal.idMeal} meal={meal} total={ingredients.length} onOpen={onOpenRecipe} />
           ))}
         </div>
       )}
